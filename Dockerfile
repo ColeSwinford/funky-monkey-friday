@@ -1,22 +1,29 @@
-FROM python:3.11-slim
+FROM rust:1-bookworm AS builder
 
-# Keep Python from buffering stdout so logs show up immediately
-ENV PYTHONUNBUFFERED=1
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends cmake pkg-config && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /build
+
+COPY Cargo.toml Cargo.lock* ./
+COPY src ./src
+
+RUN cargo build --release
+
+FROM debian:bookworm-slim
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends ca-certificates tzdata && \
+    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
-# Install System Dependencies
-# ffmpeg: for audio
-# gcc, build-essential, etc: required to compile PyNaCl
-RUN apt-get update && \
-    apt-get install -y ffmpeg gcc build-essential libffi-dev libnacl-dev python3-dev && \
-    rm -rf /var/lib/apt/lists/*
+# Install binary outside /app so docker-compose's .:/app bind mount does not shadow it
+COPY --from=builder /build/target/release/funky-monkey-friday /usr/local/bin/funky-monkey-friday
+COPY appsettings.json ./
+COPY FunkyMonkeyGifs ./FunkyMonkeyGifs
+COPY sounds ./sounds
+COPY media ./media
 
-# Install Python Libs
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-# Copy the rest of the app
-COPY . .
-
-CMD ["python", "main.py"]
+CMD ["/usr/local/bin/funky-monkey-friday"]

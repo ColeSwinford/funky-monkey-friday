@@ -1,0 +1,21 @@
+[package]
+name = "funky-monkey-friday"
+version = "0.1.0"
+edition = "2021"
+description = "Configurable Discord bot that alerts servers on Funky Monkey Friday, rewritten in Rust."
+
+[dependencies]
+async-trait = "0.1"
+chrono = { version = "0.4", features = ["clock"] }
+chrono-tz = "0.10"
+rand = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serenity = { version = "0.12", default-features = false, features = ["builder", "cache", "client", "collector", "gateway", "http", "model", "rustls_backend", "voice"] }
+songbird = { version = "0.6", features = ["serenity", "rustls"] }
+symphonia = { version = "0.5", features = ["mp3", "pcm", "wav", "ogg", "vorbis"] }
+tempfile = "3"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "sync", "time", "fs"] }
+tracing = "0.1"
+tracing-appender = "0.2"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }

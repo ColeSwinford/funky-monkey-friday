@@ -1,17 +1,16 @@
-# Funky-Monkey-Friday
+# Funky-Monkey-Friday (Rust Edition)
 
-An open-source, configurable Discord bot that alerts your server when it's Funky Monkey Friday!
-<sub>Now with 100% more screaming.</sub>
+An open-source, configurable Discord bot that alerts your server when it's Funky Monkey Friday — rewritten in Rust using `serenity`, `songbird`, and `symphonia` (original Python bot by [ColeSwinford/funky-monkey-friday](https://github.com/ColeSwinford/funky-monkey-friday)).
 
-## [Add it to your server!](https://discord.com/oauth2/authorize?client_id=927716084944076810&permissions=3394560&integration_type=0&scope=bot)
+<sub>Now with 100% more screaming and zero Python/FFmpeg runtime dependencies.</sub>
 
 ![Funky Monkey Friday Bot](<./FunkyMonkeyGifs/tenor (96).gif>)
 
 ## Features
 
-* **Friday Alerts:** Posts a random monkey GIF from [/FunkyMonkeyGifs](./FunkyMonkeyGifs) to a specific channel at a specific time (Timezone aware).
-* **Banana Economy:** A complete gambling system where users can collect and bet fake currency.
-* **Voice Ambush:** The bot can randomly join a voice channel (5% chance/hour) to play a sound effect and leave immediately.
+* **Friday Alerts:** Posts a random monkey GIF from [`/FunkyMonkeyGifs`](./FunkyMonkeyGifs) to a configured channel at a configured time (IANA timezone aware via `chrono-tz`).
+* **Banana Economy:** Collect daily bananas and gamble them on a 50/50 coin flip, persisted atomically to `users.json`.
+* **Voice Ambush:** Randomly joins a configured voice channel (configurable % chance/hour) to play a sound effect from [`/sounds`](./sounds) using native Rust audio decoding (`symphonia`) + Discord DAVE E2EE (`songbird` + `davey`) and disconnects immediately.
 
 ## Commands
 
@@ -23,19 +22,20 @@ An open-source, configurable Discord bot that alerts your server when it's Funky
 
 ### Configuration (Admins Only)
 
-* `!config` - Interactive wizard to set the Friday **text** alert time and timezone.
-    * *Type "help" during the timezone step to search by country code.*
-* `!voicecfg` - Setup the **voice** ambush (Target Channel + Mode).
+* `!config` - Interactive wizard to set the Friday **text** alert time and timezone (e.g. `US/Eastern`, `UTC`, `America/New_York`).
+* `!voicecfg` - Setup the **voice** ambush (Target Channel + Mode + Hourly Chance).
     * **Modes:** `friday` (Friday only), `always` (Every day), `off` (Disable).
 * `!test` - Trigger an immediate text alert (verifies permissions and GIFs).
-* `!testvoice` - Trigger an immediate voice alert (verifies audio and FFmpeg).
+* `!testvoice` - Trigger an immediate voice alert (verifies audio playback).
 
-*Commands timeout after 60 seconds.*
+*Interactive command prompts time out after 60 seconds.*
 
 ## Setup & Requirements
 
-1. **Environment:** Requires Docker
-2. **Permissions:** The bot requires the **Message Content Intent** (enabled in the Discord Developer Portal). For the role itself, grant:
+1. **Environment:**
+   * **Docker** (recommended), or
+   * **Local Rust build:** Rust toolchain (`1.83+`), `cmake`, and a C/C++ compiler (MSVC on Windows, `gcc`/`clang` + `pkg-config` on Linux) to build bundled `libopus`. No runtime FFmpeg installation is required.
+2. **Discord Permissions:** Enable the **Message Content Intent** in the Discord Developer Portal. Grant the bot role:
     * `View Channels`
     * `Send Messages` & `Read Message History`
     * `Embed Links` & `Attach Files`
@@ -44,27 +44,23 @@ An open-source, configurable Discord bot that alerts your server when it's Funky
 
     Permissions Integer: `3394560`
 
-## Deploy
+## Running Locally (Cargo)
 
-Execute this script to perform a first install or in-place upgrade and start the container.
+```powershell
+$env:DISCORD_TOKEN="YOUR_TOKEN"
+cargo run --release
+```
 
-*Replace `YOUR_TOKEN` with your actual Discord Bot Token.*
+## Deploy with Docker
+
+Replace `YOUR_TOKEN` with your actual Discord Bot Token:
 
 ```bash
-# 1. Clone source repo regardless if it exists already or not
-git clone [https://github.com/ColeSwinford/funky-monkey-friday.git](https://github.com/ColeSwinford/funky-monkey-friday.git) FunkyMonkeyFriday 2>/dev/null || true
-
-# 2. Enter folder, Force-Sync code (Fixes conflicts), and Start
-cd FunkyMonkeyFriday && \
-git fetch --all && \
-git reset --hard origin/main && \
 docker rm -f funky_monkey_friday 2>/dev/null || true && \
 DISCORD_TOKEN=YOUR_TOKEN docker compose up -d --build
 ```
 
-**Note:** this will take some time, especially on a pi, as resources like ffmpeg are huge
-
 ## Privacy & Legal
 
-- **Data Storage:** This bot stores server configurations (timezones) and user economy balances locally in JSON files.
-- **Disclaimer:** I do not own the images or GIFs used by this bot.
+- **Data Storage:** This bot stores server configurations (`config.json`) and user economy balances (`users.json`) locally in JSON files.
+- **Disclaimer:** Images, GIFs, and sound files are from the upstream repository.
